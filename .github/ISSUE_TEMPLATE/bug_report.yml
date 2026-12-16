@@ -12,8 +12,8 @@ body:
     id: version
     attributes:
       label: SuperNova2 version
-      description: In the lower right corner of the start screen, e.g. "v0.0.1", and on the log's first line.
-      placeholder: "0.0.1"
+      description: In the lower right corner of the start screen, e.g. "v0.0.2", and on the log's first line.
+      placeholder: "0.0.2"
     validations:
       required: true
 
