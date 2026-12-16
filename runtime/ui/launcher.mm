@@ -49,7 +49,7 @@ void launcher_run(const char *root);
 #endif
 using namespace ui;
 
-#define LARECOMP_VERSION "v0.0.1"
+#define LARECOMP_VERSION "v0.0.1a"
 extern "C" const char *rt_version(void) { return LARECOMP_VERSION; }  // (the log's first line: runtime/main.c)
 void ui_test_keys(void);  // menu.mm
 

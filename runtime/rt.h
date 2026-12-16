@@ -92,6 +92,10 @@ int ipc_handle_request(Cpu *c, uint32_t handle);
 uint32_t ipc_connect_named_port(const char *name);
 
 void ui_run(void);  // the window and its events, on the main thread; never returns
+// Quitting while the game runs (its window closed, the menu's Quit, the game's own exit): never returns. Not exit(),
+// whose teardown destroys the libraries' state - the Vulkan layers' too - while the game's threads still draw
+// (runtime/vk/device.c).
+__attribute__((noreturn)) void app_quit(void);
 
 // ---- helpers
 void guest_call(Cpu *c, uint64_t addr);   // call guest function at addr (saves/restores x30)

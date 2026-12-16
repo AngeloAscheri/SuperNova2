@@ -447,7 +447,7 @@ extern "C" void menu_apply_window_requests(void *w) {
         fflush(stderr);
         plat_exec(NULL);
         break;
-    case 2: LOG("[menu] quit\n"); exit(0);
+    case 2: LOG("[menu] quit\n"); app_quit();
     default: break;
     }
 }
