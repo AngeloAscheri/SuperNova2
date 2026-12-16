@@ -14,7 +14,7 @@ android {
     namespace = 'io.github.nova'
     compileSdk = 35
     defaultConfig {
-        applicationId = 'io.github.supernova1'  // (runtime/project.h PROJECT_ID: each project its own app)
+        applicationId = 'io.github.supernova2'  // (runtime/project.h PROJECT_ID: each project its own app)
         minSdk = 30
         targetSdk = 35
         versionCode = ver.tokenize('.').inject(0) { n, part -> n * 100 + part.toInteger() }

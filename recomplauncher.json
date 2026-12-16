@@ -1,12 +1,12 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
-  "name": "SuperNova1",
-  "repo": "gminustwo/SuperNova1",
+  "name": "SuperNova2",
+  "repo": "gminustwo/SuperNova2",
   "inputs": [
     {
       "id": "base",
-      "label": "Super Mario Galaxy v1.2.0: a folder with its extracted exefs + romfs",
+      "label": "Super Mario Galaxy 2 v1.2.0: a folder with its extracted exefs + romfs",
       "role": "game",
       "formats": [
         {
@@ -17,23 +17,23 @@
   ],
   "prepare": {
     "program": [
-      "nova1recomp.exe",
-      "SuperNova1.AppImage"
+      "nova2recomp.exe",
+      "SuperNova2.AppImage"
     ],
     "args": [
       "--prepare",
       "--game={input:base}",
-      "--done={data}/supernova1.prepared"
+      "--done={data}/supernova2.prepared"
     ],
-    "label": "Preparing Super Mario Galaxy",
+    "label": "Preparing Super Mario Galaxy 2",
     "done": [
-      "{data}/supernova1.prepared"
+      "{data}/supernova2.prepared"
     ]
   },
   "start": {
     "program": [
-      "nova1recomp.exe",
-      "SuperNova1.AppImage"
+      "nova2recomp.exe",
+      "SuperNova2.AppImage"
     ],
     "args": []
   },
@@ -44,15 +44,38 @@
       "file": [
         {
           "path": "{install}/user/nova.ini",
-          "if": "{install}/nova1recomp.exe"
+          "if": "{install}/nova2recomp.exe"
         },
         {
-          "path": "{local}/supernova1/user/nova.ini"
+          "path": "{local}/supernova2/user/nova.ini"
         }
       ]
     }
   ],
   "settings": [
+    {
+      "id": "yoshi_auto_aim",
+      "label": "Yoshi's tongue aims itself",
+      "group": "Game",
+      "help": "Riding Yoshi, his tongue goes for the nearest thing on the screen it can grab, and the pointer is hidden until you get off.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "yoshi_auto_aim": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "yoshi_auto_aim": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "yoshi_auto_aim": "0"
+      }
+    },
     {
       "id": "fullscreen",
       "label": "Full screen",
