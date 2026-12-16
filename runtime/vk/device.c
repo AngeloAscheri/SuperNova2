@@ -676,7 +676,10 @@ void vk_frame_end(const char *shot_path) {
 // ================================================================== UI thread
 // exit() from any thread: let the GPU finish, keep the pipeline cache, then end the process without the DLL
 // teardown (driver / validation-layer threads can stall it for minutes while the game's threads still run).
+// (test) LARECOMP_EXIT_WAIT=<ms>: the game goes on that long first, as a slow exit would let it.
 static void quick_exit_handler(void) {
+    const char *wait = getenv("LARECOMP_EXIT_WAIT");
+    if (wait) plat_sleep_until_ns(plat_now_ns() + (uint64_t)atoi(wait) * 1000000ull);
     if (g_vk.dev) {
         vk_idle();
         vk_pipeline_cache_save();
@@ -685,6 +688,14 @@ static void quick_exit_handler(void) {
     fflush(stdout);
     fflush(stderr);
     plat_terminate();
+}
+// Quitting while the game runs (runtime/rt.h): the same, without exit() first. exit() runs the handlers registered
+// after this one's, and with them the destructors of what libraries loaded since: on a Steam Deck, gamescope's Vulkan
+// layer lost its state while the game's render thread was in vkAcquireNextImageKHR, which crashed Galaxy 2 as it closed
+// (2026-12-15). Nothing else registered needs running then (the log's end is written here).
+void app_quit(void) {
+    quick_exit_handler();
+    abort();  // (plat_terminate has ended the process)
 }
 
 void ui_window_init(void) {
@@ -744,7 +755,7 @@ void ui_run(void) {
         if (got) do {
             if (e.type == SDL_EVENT_QUIT) {
                 LOG("window closed\n");
-                exit(0);
+                app_quit();
             }
             if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_FOCUS_GAINED)
                 LOG("[window] focus %s (frame %llu)\n", e.type == SDL_EVENT_WINDOW_FOCUS_LOST ? "lost" : "gained",
