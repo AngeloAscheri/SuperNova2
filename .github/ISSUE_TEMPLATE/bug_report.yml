@@ -11,7 +11,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: SuperNova1 version
+      label: SuperNova2 version
       description: In the lower right corner of the start screen, e.g. "v0.0.1", and on the log's first line.
       placeholder: "0.0.1"
     validations:
@@ -44,7 +44,7 @@ body:
       label: Where, and how to make it happen
       description: The galaxy and star (or the menu, cutscene or start screen) and the moment. Does it happen every time? The steps to get there help a lot.
       placeholder: |
-        Good Egg Galaxy, Dino Piranha, on the first planet after the launch star. Every time.
+        Sky Station Galaxy, Peewee Piranha's Temper Tantrum, on the second planet. Every time.
     validations:
       required: true
 
@@ -53,13 +53,13 @@ body:
     attributes:
       label: Log (required)
       description: |
-        **A bug report needs the log of the play session where the problem happened.** Every start of SuperNova1 writes a new log, named by the date and time it started (`supernova1_2026-12-04_18-36-22.log`), and keeps the newest 10. If you started SuperNova1 again after the problem, the newest log is from that later start: pick the one from the session where it happened, by its date and time. Drag it into this box.
-        - **Windows**: the `user\logs` folder next to `nova1recomp.exe`
-        - **Steam Deck / Linux**: the `user/logs` folder next to the AppImage (or `~/.local/share/supernova1/user/logs` if the AppImage's folder can't be written)
+        **A bug report needs the log of the play session where the problem happened.** Every start of SuperNova2 writes a new log, named by the date and time it started (`supernova2_2026-12-04_18-36-22.log`), and keeps the newest 10. If you started SuperNova2 again after the problem, the newest log is from that later start: pick the one from the session where it happened, by its date and time. Drag it into this box.
+        - **Windows**: the `user\logs` folder next to `nova2recomp.exe`
+        - **Steam Deck / Linux**: the `user/logs` folder next to the AppImage (or `~/.local/share/supernova2/user/logs` if the AppImage's folder can't be written)
         - **Built from source**: `user/logs` next to the program (`build/user/logs`)
 
         It lists your build, your PC, your settings, where you were in the game, the frame rate, and what the game was doing in a freeze or a crash. Your home folder is written as `~` (`%USERPROFILE%` on Windows).
-      placeholder: "Drop supernova1_<date>_<time>.log here"
+      placeholder: "Drop supernova2_<date>_<time>.log here"
     validations:
       required: true
 
@@ -67,7 +67,7 @@ body:
     id: setup
     attributes:
       label: Your setup
-      description: Your controller (and whether you start SuperNova1 through Steam or another launcher), your display, the aspect ratio and frame rate you play at, mods or a texture pack if you use them, your PC's CPU and graphics card.
+      description: Your controller (and whether you start SuperNova2 through Steam or another launcher), your display, the aspect ratio and frame rate you play at, mods or a texture pack if you use them, your PC's CPU and graphics card.
       placeholder: "DualSense over Bluetooth, started from Steam; 3440x1440, 21:9, 60 fps; no mods; Ryzen 7 5800X, RTX 3070"
 
   - type: textarea
@@ -81,8 +81,8 @@ body:
     attributes:
       label: Before you send it
       options:
-        - label: "I'm playing my own copy of Super Mario Galaxy for Nintendo Switch, version 1.2.0"
+        - label: "I'm playing my own copy of Super Mario Galaxy 2 for Nintendo Switch, version 1.2.0"
           required: true
-        - label: The log I attached is from the play session where the problem happened, not from a later start of SuperNova1 (I checked its date and time)
+        - label: The log I attached is from the play session where the problem happened, not from a later start of SuperNova2 (I checked its date and time)
           required: true
         - label: I looked at the open issues, and this one isn't there yet
