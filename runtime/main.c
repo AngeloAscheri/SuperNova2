@@ -79,6 +79,7 @@ static void boot(const char *root) {
 
     char why[512];
     LOG("[boot] the game code\n");
+    if (!game_build_select(exefs)) FATAL("%s: not a version of " PROJECT_GAME_NAME " this port plays (" PROJECT_GAME_VERSIONS ")\n", exefs);
     if (!gamelib_load(root, why, sizeof why)) FATAL("%s\n", why);
     loader_load(exefs);
     { extern void settings_load(void); settings_load(); }

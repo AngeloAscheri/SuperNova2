@@ -102,7 +102,7 @@ bool app_cli_mark_done(const char *path, bool ready, const char *version) {
 void app_cli_help(void) {
     puts(PROJECT_NAME "\n"
          "  --prepare --game=<folder>\n"
-         "      Set up " PROJECT_GAME_NAME " (v1.2.0) from its extracted exefs and romfs\n"
+         "      Set up " PROJECT_GAME_NAME " (v" PROJECT_GAME_VERSIONS ") from its extracted exefs and romfs\n"
          "      folders, without a window; exit 0 when ready. Prints progress <0..1> <message>. Details:\n"
          "      " PROJECT_ID "-setup.log in the data folder.\n"
          "  --play               Start the prepared game directly.\n"

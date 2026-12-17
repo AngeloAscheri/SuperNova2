@@ -130,16 +130,12 @@ static void fail(const std::string &what, const std::string &why) {
     job.failed = true, job.step = what, job.why = why;
     pthread_mutex_unlock(&lock);
 }
-// Which game a main program is: its build id, 64 bytes in
+// Which game a main program is (runtime/hle/game.c has the versions)
 static int game_of(const std::string &main_path) {
-    uint8_t h[0x60];
-    FILE *f = fopen(main_path.c_str(), "rb");
-    bool ok = f && fread(h, 1, sizeof h, f) == sizeof h && !memcmp(h, "NSO0", 4);
-    if (f) fclose(f);
-    if (!ok) return -1;
-    char id[17];
-    for (int i = 0; i < 8; i++) snprintf(id + i * 2, 3, "%02x", h[0x40 + i]);
-    return !strcmp(id, "0b4724e22d51a00b") ? 0 : !strcmp(id, "c3225b609ad4f3ba") ? 1 : -2;  // (-2: another program, or version)
+    bool program = false;
+    const GameBuild *b = game_build_of(main_path.c_str(), &program);
+    if (b) LOG("[setup] %s: v%s\n", games[b->game].name, b->version);
+    return b ? b->game : program ? -2 : -1;  // (-2: another program, or version)
 }
 struct Found { std::string exefs, romfs; int game; };
 static void find_games(const std::string &dir, int depth, std::vector<Found> &out, bool *other, bool *packed) {
@@ -196,7 +192,7 @@ static bool set_up(const Found &f) {
         }
     }
     if (!files_there(root)) {
-        fail(std::string(g.name) + " isn't complete", "Some of its files are missing. Extract the game again, its update 1.2.0 included, and choose that folder.");
+        fail(std::string(g.name) + " isn't complete", "Some of its files are missing. Extract the game again, its update (" PROJECT_GAME_VERSIONS ") included, and choose that folder.");
         return false;
     }
     if (gamelib_present(root.c_str())) return true;
@@ -228,7 +224,7 @@ static void *setup_main(void *) {
         if (found.empty()) find_games(parent(from), 3, found, &other, &packed);  // (its exefs or romfs chosen: the other beside it)
         if (found.empty()) {
             ok = false;
-            if (other) fail("This version isn't supported", PROJECT_NAME " needs " PROJECT_GAME_NAME " for Switch with its update 1.2.0.");
+            if (other) fail("This version isn't supported", PROJECT_NAME " needs " PROJECT_GAME_NAME " for Switch with its update " PROJECT_GAME_VERSIONS ".");
             else if (packed) fail("The game is still packed", "Choose a folder with its extracted files: an exefs folder and a romfs folder.");
             else fail("No game found there", "Choose a folder with a game's extracted files: an exefs folder and a romfs folder.");
         }
@@ -385,7 +381,7 @@ static bool frame(int *play) {  // false: quit
         Box b = {W / 2 - 600, H / 2 - 330, 1200, 660};
         panel(b, std::string("Set up ") + games[help_game].name);
         text_wrapped(NORMAL, 30, b.x + 60, b.y + 120, b.w - 120, WHITE,
-                     PROJECT_NAME " plays your own copy of the game. Take its files out of it with a tool of your choice, with the update 1.2.0 applied, "
+                     PROJECT_NAME " plays your own copy of the game. Take its files out of it with a tool of your choice, with its update (" PROJECT_GAME_VERSIONS ") applied, "
                      "so that you have a folder with two folders in it:");
         text(NORMAL, 32, b.x + 100, b.y + 300, YELLOW, "exefs");
         text(SMALL, 28, b.x + 250, b.y + 300, SOFT, "the program: main, sdk and a few more");

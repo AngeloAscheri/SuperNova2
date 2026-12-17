@@ -28,10 +28,7 @@ uint64_t renderer_present_count(void);
 
 // The update of the game's Pro Controller object, and of its Joy-Con pair's (which goes on into the same code). There are
 // more - a Joy-Con alone, handheld - which no controller here is.
-static const struct { const char *game; uint64_t update[2]; } k_addr[] = {
-    {"smg1", {MAIN_BASE + 0x4cd154, MAIN_BASE + 0x4cd2e4}},
-    {"smg2", {MAIN_BASE + 0x5ba0b4, MAIN_BASE + 0x5ba244}},
-};
+// (Where: GameBuild's pointer, runtime/hle/game.c.)
 
 static _Atomic uint32_t stick_bits[2];  // the left stick while it moves the pointer (-1..1, y up), else 0
 
@@ -116,11 +113,9 @@ static void rt_pointer_update(Cpu *c) {
 void pointer_hooks_init(void) {  // (each boot: game.c game_hooks_init. Called through the object's table: an override sees it)
     static bool hooked;
     if (hooked) return;
-    for (size_t i = 0; i < sizeof k_addr / sizeof k_addr[0]; i++) {
-        if (strcmp(k_addr[i].game, game_info()->id)) continue;
-        g_update = dispatch_lookup(k_addr[i].update[0]);
-        if (!g_update) { LOG("[pointer] the game's pointer code isn't at %llx: no stick pointer\n", (unsigned long long)k_addr[i].update[0]); return; }
-        for (int k = 0; k < 2; k++) hle_override(k_addr[i].update[k], rt_pointer_update, "the game's pointer");
-        hooked = true;
-    }
+    const uint64_t *update = game_build()->pointer;
+    g_update = dispatch_lookup(update[0]);
+    if (!g_update) { LOG("[pointer] the game's pointer code isn't at %llx: no stick pointer\n", (unsigned long long)update[0]); return; }
+    for (int k = 0; k < 2; k++) hle_override(update[k], rt_pointer_update, "the game's pointer");
+    hooked = true;
 }

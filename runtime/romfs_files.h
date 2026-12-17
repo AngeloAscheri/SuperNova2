@@ -1,8 +1,10 @@
-// Super Mario Galaxy's and Super Mario Galaxy 2's v1.2.0 game data: their romfs files and sizes (names and sizes
-// only; made by tools/romfs_list.py). runtime/romfs_build.c romfs_check_files checks a romfs folder against it.
+// Super Mario Galaxy's and Super Mario Galaxy 2's game data: their romfs files and sizes (names and sizes only; made by
+// tools/romfs_list.py). runtime/romfs_build.c romfs_check_files checks a romfs folder against it. v1.2.0's, then what's
+// different in the newer version: files of another size, new ones, and ones it no longer has (ROMFS_GONE).
 #pragma once
 
 typedef struct { const char *path; unsigned long long size; } RomfsFile;
+#define ROMFS_GONE (~0ull)
 
 // Super Mario Galaxy
 static const RomfsFile k_romfs_smg1[] = {
@@ -3981,6 +3983,23 @@ static const RomfsFile k_romfs_smg1[] = {
     {"data/video_replace/MarioGalaxy/MovieData/PrologueA.webm", 80862061ull},
     {"data/video_replace/MarioGalaxy/MovieData/PrologueB.webm", 142824781ull},
     {"hagi.config", 7241ull},
+};
+// Super Mario Galaxy v1.3.1
+static const RomfsFile k_romfs_smg1_newer[] = {
+    {"Debug", 174ull},
+    {"StageData/CocoonEXZoneAssist.arc", ROMFS_GONE},
+    {"StationedData/GDDR3.zst", 4447692ull},
+    {"data/ondemand_texture_replace/MarioGalaxy/10365897510742939851.png", 921884ull},
+    {"data/ondemand_texture_replace/MarioGalaxy/13583433533410289379.png", 1700546ull},
+    {"data/ondemand_texture_replace/MarioGalaxy/13693085041988963858.png", 130893ull},
+    {"data/ondemand_texture_replace/MarioGalaxy/17599711324137169532.png", 742630ull},
+    {"data/ondemand_texture_replace/MarioGalaxy/443797926175930497.png", 260904ull},
+    {"data/ondemand_texture_replace/MarioGalaxy/4826990723402712747.png", 1827539ull},
+    {"data/ondemand_texture_replace/MarioGalaxy/911158213524717939.png", 707030ull},
+    {"data/texture_replace/MarioGalaxy.har", 105200839ull},
+    {"data/texture_replace/MarioGalaxy.hix", 7794ull},
+    {"data/texture_replace/MarioGalaxy_Sub.har", 99049559ull},
+    {"data/texture_replace/MarioGalaxy_Sub.hix", 8032ull},
 };
 
 // Super Mario Galaxy 2
@@ -10742,4 +10761,52 @@ static const RomfsFile k_romfs_smg2[] = {
     {"data/texture_replace/MarioGalaxy_fr-CA.har", 13586ull},
     {"data/texture_replace/MarioGalaxy_fr-CA.hix", 25ull},
     {"hagi.config", 7240ull},
+};
+// Super Mario Galaxy 2 v1.4.0
+static const RomfsFile k_romfs_smg2_newer[] = {
+    {"Debug", 147ull},
+    {"LayoutData/MapGalaxyState.arc", 13088ull},
+    {"LayoutData/ModeSelect.arc", 2560ull},
+    {"LayoutData/PictureBookChapter5.arc", 4309792ull},
+    {"LayoutData/PictureBookUnlock.arc", 457536ull},
+    {"LocalizeData/AsTradChinese/LayoutData/StaffRollPost.arc", 4896ull},
+    {"LocalizeData/AsTradChinese/MessageData/LayoutMessage.arc", 27040ull},
+    {"LocalizeData/AsTradChinese/MessageData/SceneCommonMessage.arc", 22496ull},
+    {"LocalizeData/CnSimpChinese/LayoutData/StaffRollPost.arc", 4896ull},
+    {"LocalizeData/CnSimpChinese/MessageData/LayoutMessage.arc", 26688ull},
+    {"LocalizeData/CnSimpChinese/MessageData/SceneCommonMessage.arc", 22176ull},
+    {"LocalizeData/EuDutch/MessageData/LayoutMessage.arc", 29344ull},
+    {"LocalizeData/EuDutch/MessageData/SceneCommonMessage.arc", 26816ull},
+    {"LocalizeData/EuEnglish/MessageData/LayoutMessage.arc", 28928ull},
+    {"LocalizeData/EuEnglish/MessageData/SceneCommonMessage.arc", 26976ull},
+    {"LocalizeData/EuFrench/MessageData/LayoutMessage.arc", 30400ull},
+    {"LocalizeData/EuFrench/MessageData/SceneCommonMessage.arc", 29280ull},
+    {"LocalizeData/EuGerman/MessageData/LayoutMessage.arc", 30528ull},
+    {"LocalizeData/EuGerman/MessageData/SceneCommonMessage.arc", 30240ull},
+    {"LocalizeData/EuItalian/MessageData/LayoutMessage.arc", 30112ull},
+    {"LocalizeData/EuItalian/MessageData/SceneCommonMessage.arc", 26656ull},
+    {"LocalizeData/EuSpanish/MessageData/LayoutMessage.arc", 30112ull},
+    {"LocalizeData/EuSpanish/MessageData/SceneCommonMessage.arc", 26944ull},
+    {"LocalizeData/JpJapanese/MessageData/LayoutMessage.arc", 29952ull},
+    {"LocalizeData/JpJapanese/MessageData/SceneCommonMessage.arc", 25472ull},
+    {"LocalizeData/KrKorean/LayoutData/StaffRollPost.arc", 4896ull},
+    {"LocalizeData/KrKorean/MessageData/LayoutMessage.arc", 27360ull},
+    {"LocalizeData/KrKorean/MessageData/SceneCommonMessage.arc", 23072ull},
+    {"LocalizeData/UsEnglish/MessageData/LayoutMessage.arc", 28608ull},
+    {"LocalizeData/UsEnglish/MessageData/SceneCommonMessage.arc", 26976ull},
+    {"LocalizeData/UsFrench/MessageData/LayoutMessage.arc", 30400ull},
+    {"LocalizeData/UsFrench/MessageData/SceneCommonMessage.arc", 28736ull},
+    {"LocalizeData/UsPortuguese/MessageData/LayoutMessage.arc", 28896ull},
+    {"LocalizeData/UsPortuguese/MessageData/SceneCommonMessage.arc", 26752ull},
+    {"LocalizeData/UsSpanish/MessageData/LayoutMessage.arc", 30016ull},
+    {"LocalizeData/UsSpanish/MessageData/SceneCommonMessage.arc", 27968ull},
+    {"OST/SMG2_ev_prolo06_l.ast", 2368896ull},
+    {"OST/SMG2_ev_prolo06_r.ast", 2368896ull},
+    {"OST/SMG_ev_ending_c_strm32_l.ast", 1472000ull},
+    {"OST/SMG_ev_ending_c_strm32_r.ast", 1472000ull},
+    {"StationedData/GDDR3.zst", 1069700ull},
+    {"data/ondemand_texture_replace/MarioGalaxy/16131735176328983640.png", 464284ull},
+    {"data/ondemand_texture_replace/MarioGalaxy/6251409857535203152.png", 361612ull},
+    {"data/ondemand_texture_replace/MarioGalaxy/7747972393805276767.png", 442720ull},
+    {"data/texture_replace/MarioGalaxy.har", 77613082ull},
 };

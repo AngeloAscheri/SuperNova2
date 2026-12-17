@@ -120,7 +120,7 @@ static void base_open(void) {
             LOG("[fs] romfs: %d of the game's %d files missing - the game can't start without them: set the game "
                 "files up again on the start screen (from a new extract of the game's romfs)\n",
                 missing, romfs_game_file_count());
-        if (wrong) LOG("[fs] romfs: %d of the game's files at another size than v1.2.0's (changed, or cut short)\n", wrong);
+        if (wrong) LOG("[fs] romfs: %d of the game's files at another size than v%s's (changed, or cut short)\n", wrong, game_build()->version);
         if (getenv("LARECOMP_ROMFS_VERIFY")) {  // (debug) the served image against a romfs.bin built before, byte for byte
             snprintf(path, sizeof path, "%s.bin", g_romfs_dir);
             int fd = open(path, O_RDONLY);

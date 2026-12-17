@@ -286,11 +286,32 @@ static bool copy_dir(Dir *d, const char *dst, uint64_t *done, uint64_t total, vo
 
 #include "hle/game.h"
 
-// (the game being played's: runtime/hle/game.c)
+// The files of the version being played (runtime/hle/game.c game_build): v1.2.0's, with a newer version's differences in
 static const RomfsFile *game_files(int *n) {
-    bool second = !strcmp(game_info()->id, "smg2");
-    *n = second ? (int)(sizeof k_romfs_smg2 / sizeof *k_romfs_smg2) : (int)(sizeof k_romfs_smg1 / sizeof *k_romfs_smg1);
-    return second ? k_romfs_smg2 : k_romfs_smg1;
+    static RomfsFile *list;
+    static int count;
+    static const GameBuild *of;
+    const GameBuild *b = game_build();
+    if (of != b) {
+        const bool second = b->game == 1, newer = strcmp(b->version, "1.2.0") != 0;
+        const RomfsFile *base = second ? k_romfs_smg2 : k_romfs_smg1, *diff = second ? k_romfs_smg2_newer : k_romfs_smg1_newer;
+        const int nbase = second ? (int)(sizeof k_romfs_smg2 / sizeof *k_romfs_smg2) : (int)(sizeof k_romfs_smg1 / sizeof *k_romfs_smg1);
+        const int ndiff = !newer ? 0 : second ? (int)(sizeof k_romfs_smg2_newer / sizeof *k_romfs_smg2_newer)
+                                              : (int)(sizeof k_romfs_smg1_newer / sizeof *k_romfs_smg1_newer);
+        free(list);
+        list = malloc((size_t)(nbase + ndiff) * sizeof *list);
+        count = 0;
+        for (int i = 0, k = 0; i < nbase || k < ndiff;) {  // (both sorted by path)
+            const int c = i >= nbase ? 1 : k >= ndiff ? -1 : strcmp(base[i].path, diff[k].path);
+            const RomfsFile *f = c < 0 ? &base[i] : &diff[k];
+            if (c <= 0) i++;
+            if (c >= 0) k++;
+            if (f->size != ROMFS_GONE) list[count++] = *f;
+        }
+        of = b;
+    }
+    *n = count;
+    return list;
 }
 int romfs_game_file_count(void) { int n; game_files(&n); return n; }
 const char *romfs_game_file_path(int i) { int n; const RomfsFile *f = game_files(&n); return i >= 0 && i < n ? f[i].path : NULL; }
