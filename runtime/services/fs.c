@@ -921,6 +921,15 @@ static void filesystem(Service *s, IpcReq *req, IpcResp *resp) {
     HostFs *fs = s->state;
     char p[2048], p2[2048];
     host_path(fs, in_path(req, 0), p, sizeof p);
+    if (fs->journaled) {  // (what takes a save away is always in the log)
+        static const char *const k_does[] = {"create", "delete", "make folder", "delete folder", "delete folder with all in it", "rename", "rename folder",
+                                             "look at", "open", "open folder", "commit", "", "", "empty folder"};
+        const uint32_t k = req->cmd;
+        static int all = -1;  // (test) LARECOMP_LOG_FILES=1: every one
+        if (all < 0) all = getenv("LARECOMP_LOG_FILES") != NULL;
+        if (k < sizeof k_does / sizeof *k_does && k_does[k][0] && (all || k == 1 || (k >= 3 && k <= 6) || k == 13))
+            LOG("[save] the game's: %s %s%s%s\n", k_does[k], p, k == 5 || k == 6 ? " to " : "", k == 5 || k == 6 ? in_path(req, 1) : "");
+    }
     switch (req->cmd) {
     case 0: {  // CreateFile(option, size)
         int fd = open(p, O_CREAT | O_EXCL | O_RDWR, 0644);
@@ -1093,9 +1102,15 @@ SERVICE("fsp-srv", fsp_srv) {
     case 18: ipc_return_object(resp, open_host_fs("sdcard")); break;
     case 22: break;  // CreateSaveDataFileSystem
     case 51: case 53: {  // OpenSaveDataFileSystem(space, attribute)
-        uint8_t type = IN(uint8_t, 0x8 + 0x18);  // attribute.type
-        char sub[64];
-        snprintf(sub, sizeof sub, "save_%u", type);
+        // attribute: program, user, system save's id, then the type at 0x20 and the index at 0x22. The save is save_0 whatever
+        // its type (as it has always been here); the cache and temporary storages are folders of their own: Galaxy 1.3 and
+        // newer empty their cache as they start, which must never be the save's folder
+        const uint8_t type = IN(uint8_t, 0x8 + 0x20);
+        const uint16_t index = IN(uint16_t, 0x8 + 0x22);
+        char sub[64] = "save_0";
+        if (type == 4) snprintf(sub, sizeof sub, "temporary");
+        if (type == 5) snprintf(sub, sizeof sub, "cache_%u", index);
+        LOG("[save] storage of type %u, index %u: %s\n", type, index, sub);
         ipc_return_object(resp, open_host_fs(sub));
         break;
     }
