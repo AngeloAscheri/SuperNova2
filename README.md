@@ -142,7 +142,7 @@ pauses, **F1** is SuperNova2's own menu. The menu's Buttons page changes them.
 Open an issue on the [Issues](https://github.com/gminustwo/SuperNova2/issues/new/choose) page and pick **Bug report**: the form asks
 for what helps. Please check the open issues first, and report one problem per issue. What to have at hand:
 
-- **The version**: in the lower right corner of the start screen, e.g. "v0.0.2", and on the log's first line.
+- **The version**: in the lower right corner of the start screen, e.g. "v0.0.3", and on the log's first line.
 - **What happened and where**: the galaxy and star, the moment, whether it happens every time, and how to get there.
 - **The log (required)**: a bug report needs the log of the play session where the problem happened. Each start of
   SuperNova2 writes a new log, named by the date and time it started (`supernova2_2026-12-14_18-36-22.log`), and keeps the
