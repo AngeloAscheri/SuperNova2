@@ -1,7 +1,8 @@
 """Hand-written replacements for single guest instructions, keyed by guest address (gen.py applies them while lifting).
 
 Two games, each with a table of its own, picked by its main's build id (select, called by gen.py): Super Mario Galaxy
-and Super Mario Galaxy 2, both v1.2.0, main at MAIN_BASE (runtime/rt.h). Addresses below are offsets into main.
+and Super Mario Galaxy 2, main at MAIN_BASE (runtime/rt.h). Addresses below are offsets into v1.2.0's main; where the
+same instructions are in a newer version's is in MOVED.
 
 Each entry: a function (gen, address) -> C statement that runs in place of that instruction. Any change here changes
 GAMELIB_ID (Makefile): every player's game code is rebuilt after updating.
@@ -183,6 +184,14 @@ CHEATS = {
     },
 }
 
+HERE = {}  # the version being generated: its entry in MOVED (select), empty for v1.2.0
+
+
+def here(off):
+    """An offset into v1.2.0's main -> the same place in the version being generated"""
+    return HERE[off] if HERE else off
+
+
 def bl_to(gen, a):
     """Where the `bl` at a goes (None: not a bl)"""
     w = gen.word(a)
@@ -194,14 +203,14 @@ def bl_to(gen, a):
 def yoshi_asks(gen, a):
     """`bl` MR::isStarPointerPointing1P in a YoshiFunction::tryYoshi*: its YoshiLockOnTarget (x19) is asking. Automatic: the
     runtime answers (the pointer is hidden then, and the game's own check would stop at that)"""
-    assert bl_to(gen, a) == MAIN + 0xfd360, f'{a:#x}: not a call to MR::isStarPointerPointing1P'
+    assert bl_to(gen, a) == MAIN + here(0xfd360), f'{a:#x}: not a call to MR::isStarPointerPointing1P'
     return (f'{{ extern uint32_t rt_yoshi_aim_ask(Cpu *, uint64_t); extern void rt_yoshi_aim_in(uint64_t); c->x[30] = {a + 4:#x}ull; '
             f'if (!rt_yoshi_aim_ask(c, c->x[19])) {{ rt_yoshi_aim_in(c->x[19]); {own(gen, a)} rt_yoshi_aim_in(0); }} }}')
 
 
 def yoshi_point(gen, a):
     """`bl` StarPointerTarget::isPointing: answered by the runtime while a tryYoshi* asks"""
-    assert bl_to(gen, a) == MAIN + 0x25b684, f'{a:#x}: not a call to StarPointerTarget::isPointing'
+    assert bl_to(gen, a) == MAIN + here(0x25b684), f'{a:#x}: not a call to StarPointerTarget::isPointing'
     return (f'{{ extern uint32_t rt_yoshi_aim_point(Cpu *); c->x[30] = {a + 4:#x}ull; '
             f'if (!rt_yoshi_aim_point(c)) {{ {own(gen, a)} }} }}')
 
@@ -220,13 +229,43 @@ GAMES = {  # main's build id (its first digits) -> its tables
 }
 
 
+# ---- Newer versions: main's build id -> (v1.2.0's, {v1.2.0's offset: this one's}). The instructions there are the same ones;
+# an offset used above and missing here stops the generator
+MOVED = {
+    '9d08cadcbcc1cea4': ('0b4724e22d51a00b', {  # Super Mario Galaxy v1.3.1
+        0xe720c: 0xe6b4c, 0x1d9ec: 0x1d9ec, 0x92dcc: 0x8f79c, 0xe73bc: 0xe6cfc, 0xa25c4: 0xa1204, 0x12d39c: 0x12db8c,
+        0x1d468: 0x1d468, 0x279c60: 0x27b010, 0x2f98e4: 0x2fa634, 0x2f99a4: 0x2fa6f4, 0x1d470: 0x1d470, 0x279c50: 0x27b000,
+        0x2f98dc: 0x2fa62c, 0x2f999c: 0x2fa6ec, 0x13dd0c: 0x13df8c, 0x9fae0: 0x9ee80, 0x9fbe8: 0x9ef88, 0x4a8e0: 0x98d20,
+        0x25fb38: 0x261aa8, 0x48bc10: 0x48b3c0, 0x491698: 0x490da8, 0x485c40: 0x4853f0, 0x48c368: 0x48bb18, 0xfcdc8: 0xfca28,
+        0x1e2f4: 0x1e2f4, 0x3114c0: 0x312210, 0x6b120: 0x67b20, 0x25cfd0: 0x25e970, 0x337634: 0x336588, 0x337694: 0x3365e8,
+        0x3376e4: 0x336638, 0x337734: 0x336688, 0x337784: 0x3366d8, 0x3377d4: 0x336728, 0x3378a8: 0x336808, 0x2356ac: 0x2375ac,
+        0x178824: 0x179354, 0x1ecd64: 0x1eebc4, 0x2773e4: 0x2787d4, 0x311564: 0x3122b4, 0x4cd154: 0x4cd074, 0x4cd2e4: 0x4cd204,
+    }),
+    '4c4513d976582b4a': ('c3225b609ad4f3ba', {  # Super Mario Galaxy 2 v1.4.0
+        0x2fff2c: 0x300d7c, 0x2d8968: 0x2d97b8, 0xe2be4: 0xe3054, 0x2ffeb8: 0x300d08, 0xe2c60: 0xe30d0, 0xe2cbc: 0xe312c,
+        0x99f78: 0x99a58, 0x2553f0: 0x255ec0, 0x261fec: 0x262b3c, 0x2620ac: 0x262bfc, 0x2553e8: 0x255eb8, 0x261fe4: 0x262b34,
+        0x2620a4: 0x262bf4, 0x298318: 0x299178, 0x29858c: 0x2993ec, 0x29861c: 0x29947c, 0x2986a8: 0x299508, 0x2554bc: 0x255f8c,
+        0x25cfec: 0x25dabc, 0x194de8: 0x1954e8, 0x224f38: 0x225858, 0x225040: 0x225960, 0x98e10: 0x988f0, 0x315e48: 0x316c98,
+        0x3166f0: 0x317540, 0x1959e0: 0x1960e0, 0x184458: 0x184ae8, 0x1ee07c: 0x1ee914, 0x1fb520: 0x1fbe20, 0xac864: 0xacc44,
+        0xa49dc: 0xa4c1c, 0xac898: 0xacc78, 0xa01ec: 0xa041c, 0x20b514: 0x20be24, 0x20b594: 0x20bea4, 0x20b618: 0x20bf28,
+        0x20b694: 0x20bfa4, 0x20b714: 0x20c024, 0xfd470: 0xfd980, 0x5ba0b4: 0x5bb454, 0x5ba244: 0x5bb5e4, 0x25b684: 0x25c154,
+        0xfd360: 0xfd870,
+    }),
+}
+
+
 def select(build_id, base):
     """The patches of the module with this build id, loaded at base (none for another version, or the SDK)"""
     PATCHES.clear()
     VARIANTS.clear()
-    for tables in (t for b, t in GAMES.items() if build_id.startswith(b)):
-        for t in tables:
-            for off, f in t.items():
-                assert base + off not in PATCHES, hex(off)
-                PATCHES[base + off] = f
+    HERE.clear()
+    build = next((b for b in (*GAMES, *MOVED) if build_id.startswith(b)), None)
+    if build in MOVED:
+        build, moved = MOVED[build]
+        HERE.update(moved)
+    for t in GAMES.get(build, ()):
+        for off, f in t.items():
+            a = base + here(off)
+            assert a not in PATCHES, hex(off)
+            PATCHES[a] = f
     return len(PATCHES)

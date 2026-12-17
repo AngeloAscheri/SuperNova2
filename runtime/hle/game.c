@@ -12,10 +12,23 @@
 #include "skip.h"
 
 static const GameInfo k_games[] = {
-    {"smg1", "Super Mario Galaxy", 0x010099C022B96000ull, "0b4724e22d51a00b"},
-    {"smg2", "Super Mario Galaxy 2", 0x0100FD8022DAA000ull, "c3225b609ad4f3ba"},
+    {"smg1", "Super Mario Galaxy", 0x010099C022B96000ull},
+    {"smg2", "Super Mario Galaxy 2", 0x0100FD8022DAA000ull},
 };
 static int g_game;
+
+// Each version's main has its own addresses, even where nothing a player sees changed
+static const GameBuild k_builds[] = {
+    {"0b4724e22d51a00b", 0, "1.2.0", MAIN_BASE + 0xaa455178ull, MAIN_BASE + 0x7fcd88, MAIN_BASE + 0x7fcdc0, MAIN_BASE + 0x7fcf88,
+     MAIN_BASE + 0x7fcd50, MAIN_BASE + 0x806ba0, {MAIN_BASE + 0x4cd154, MAIN_BASE + 0x4cd2e4}, 0, {0, 0}},
+    {"9d08cadcbcc1cea4", 0, "1.3.1", MAIN_BASE + 0xaa456178ull, MAIN_BASE + 0x7fdda8, MAIN_BASE + 0x7fdde0, MAIN_BASE + 0x7fdfb8,
+     MAIN_BASE + 0x7fdd70, MAIN_BASE + 0x807bd0, {MAIN_BASE + 0x4cd074, MAIN_BASE + 0x4cd204}, 0, {0, 0}},
+    {"c3225b609ad4f3ba", 1, "1.2.0", MAIN_BASE + 0x98a80178ull, MAIN_BASE + 0x903248, MAIN_BASE + 0x903280, MAIN_BASE + 0x903530,
+     MAIN_BASE + 0x9034f8, MAIN_BASE + 0x905038, {MAIN_BASE + 0x5ba0b4, MAIN_BASE + 0x5ba244}, MAIN_BASE + 0x25b684, {MAIN_BASE + 0xa16a80, MAIN_BASE + 0xa16a88}},
+    {"4c4513d976582b4a", 1, "1.4.0", MAIN_BASE + 0x98a85178ull, MAIN_BASE + 0x906278, MAIN_BASE + 0x9062b0, MAIN_BASE + 0x906560,
+     MAIN_BASE + 0x906528, MAIN_BASE + 0x908080, {MAIN_BASE + 0x5bb454, MAIN_BASE + 0x5bb5e4}, MAIN_BASE + 0x25c154, {MAIN_BASE + 0xa1b320, MAIN_BASE + 0xa1b328}},
+};
+static const GameBuild *g_build;
 
 const GameInfo *game_info(void) { return &k_games[g_game]; }
 bool game_select(const char *id) {
@@ -24,14 +37,39 @@ bool game_select(const char *id) {
     return false;
 }
 
+const GameBuild *game_build(void) {
+    if (g_build && g_build->game == g_game) return g_build;
+    for (size_t i = 0; i < sizeof k_builds / sizeof *k_builds; i++) if (k_builds[i].game == g_game) return &k_builds[i];  // (before the boot)
+    return NULL;
+}
+const GameBuild *game_build_of(const char *main_path, bool *program) {
+    uint8_t h[0x60];
+    FILE *f = fopen(main_path, "rb");
+    const bool ok = f && fread(h, 1, sizeof h, f) == sizeof h && !memcmp(h, "NSO0", 4);
+    if (f) fclose(f);
+    if (program) *program = ok;
+    char id[17];
+    for (int i = 0; ok && i < 8; i++) snprintf(id + i * 2, 3, "%02x", h[0x40 + i]);  // (its build id, 64 bytes in)
+    for (size_t i = 0; ok && i < sizeof k_builds / sizeof *k_builds; i++) if (!strcmp(id, k_builds[i].build_id)) return &k_builds[i];
+    return NULL;
+}
+bool game_build_select(const char *exefs) {
+    char path[1100];
+    snprintf(path, sizeof path, "%s/main", exefs);
+    const GameBuild *b = game_build_of(path, NULL);
+    if (!b || b->game != g_game) return false;
+    g_build = b;
+    LOG("[boot] %s v%s (main %s)\n", game_info()->name, b->version, b->build_id);
+    return true;
+}
+
 void game_hooks_init(void) {  // (each boot, after dispatch_init)
     pointer_hooks_init();
 }
 
 // ---- where the player is. The GameSystem's scene controller keeps what's running: the scene ("Logo", "Title", "Game"
 // ...), the stage as its files are named ("FileSelect", "EggStarGalaxy" ...) and the scenario (the star chosen)
-static const struct { const char *game; uint64_t system; int name; } k_system[] = {  // (name: how long one is)
-    {"smg1", MAIN_BASE + 0xaa455178ull, 0x20}, {"smg2", MAIN_BASE + 0x98a80178ull, 0x40}};
+static const struct { const char *game; int name; } k_system[] = {{"smg1", 0x20}, {"smg2", 0x40}};  // (name: how long one is)
 static bool name_at(uint64_t a, char out[33]) {
     for (int i = 0; i < 32; i++) {
         char ch = *(const char *)(uintptr_t)(a + (uint64_t)i);
@@ -45,7 +83,7 @@ bool game_where(char scene[33], char stage[33], int *scenario) {
     scene[0] = stage[0] = 0, *scenario = 0;
     for (size_t i = 0; i < sizeof k_system / sizeof k_system[0]; i++) {
         if (strcmp(k_system[i].game, game_info()->id)) continue;
-        uint64_t sys = *(const uint64_t *)(uintptr_t)k_system[i].system;
+        uint64_t sys = *(const uint64_t *)(uintptr_t)game_build()->system;
         if (sys < GUEST_LO || sys > GUEST_HI - 0x100) return false;
         uint64_t ctl = *(const uint64_t *)(uintptr_t)(sys + 0x48);
         if (ctl < GUEST_LO || ctl > GUEST_HI - 0x100) return false;
@@ -69,7 +107,7 @@ static void warp(void) {
     if (state != 1) return;
     for (size_t i = 0; i < sizeof k_system / sizeof k_system[0]; i++) {
         if (strcmp(k_system[i].game, game_info()->id)) continue;
-        uint64_t sys = *(const uint64_t *)(uintptr_t)k_system[i].system, ctl = sys > GUEST_LO && sys < GUEST_HI - 0x100 ? *(const uint64_t *)(uintptr_t)(sys + 0x48) : 0;
+        uint64_t sys = *(const uint64_t *)(uintptr_t)game_build()->system, ctl = sys > GUEST_LO && sys < GUEST_HI - 0x100 ? *(const uint64_t *)(uintptr_t)(sys + 0x48) : 0;
         if (ctl < GUEST_LO || ctl > GUEST_HI - 0x400) return;
         const uint64_t len = (uint64_t)k_system[i].name;
         for (uint64_t o = len * 2; o < 0x200; o += 8) {

@@ -93,7 +93,7 @@ static uint64_t name1(uint64_t obj) {  // (NameObj's mName: the Switch's +8)
 }
 
 // ------------------------------------------------------------------ Galaxy
-#define SYS1 (MAIN_BASE + 0xaa455178ull)  // (game.c's k_system)
+#define SYS1 (game_build()->system)
 static uint64_t g1_sys(uint64_t p) { (void)p; return ptr(SYS1); }
 static uint64_t f_mario(uint64_t p) { (void)p; return gx_mario(); }
 
@@ -233,7 +233,7 @@ static uint64_t f_mario_on(uint64_t p) { (void)p; return gx_mario() ? 1 : 0; }
 // which is on while the game holds the pointer off for a scene (a boss's start)
 static uint64_t v2_pointer_mode11(uint64_t o) {
     (void)o;
-    const uint64_t sys = ptr(MAIN_BASE + 0x98a80178ull), spc = sys ? ptr(ptr(sys + 0x18) + 0x18) : 0;
+    const uint64_t sys = ptr(game_build()->system), spc = sys ? ptr(ptr(sys + 0x18) + 0x18) : 0;
     return spc ? *(const uint32_t *)(uintptr_t)(spc + 0x98 + 11 * 4) : 0;
 }
 // Mario's action flags, seen in the Switch's MarioActor as the buttons were pressed: +0x1729 rises with every spin

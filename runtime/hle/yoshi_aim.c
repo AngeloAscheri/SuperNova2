@@ -25,7 +25,7 @@ uint64_t renderer_present_count(void);
 uint64_t input_buttons(void);                // runtime/hle/input.c
 uint32_t rt_screen_width(uint32_t w);        // runtime/hle/picture.c: the game's screen width, as the window has it
 
-#define IS_POINTING (MAIN_BASE + 0x25b684)  // StarPointerTarget::isPointing (Super Mario Galaxy 2 v1.2.0)
+#define IS_POINTING (game_build()->is_pointing)  // StarPointerTarget::isPointing
 #define MAX_THINGS 64
 #define TONGUE 1250.0f                      // YoshiLockOnManager: nothing this far from Yoshi or farther
 #define MODE_YOSHI 10                       // MarioActor's PlayerMode riding Yoshi (MR::isPlayerElementModeYoshi)

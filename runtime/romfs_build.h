@@ -28,7 +28,7 @@ void romfs_layout_free(RomfsLayout *l);
 // Bytes of file data under dir (the image is about this plus its tables).
 uint64_t romfs_dir_bytes(const char *dir);
 
-// The romfs folder dir against the game's own files (v1.2.0's, runtime/romfs_files.h): how many of them are missing.
+// The romfs folder dir against the game's own files (the version played's, runtime/romfs_files.h): how many of them are missing.
 // *wrong_size (if given): how many are there at another size (modded, or cut short). each (if given) is called for
 // every one missing (have -1) or at another size (have: its size there; want: the game's).
 typedef void (*RomfsCheckFn)(void *ctx, const char *path, long long have, unsigned long long want);

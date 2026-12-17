@@ -29,16 +29,12 @@
 #include "game.h"
 
 typedef struct {
-    uint64_t system;                        // the game system's pointer (game.c's k_system)
-    uint64_t flg1, vle1, play, gala, sysc;  // the save chunks' class tables
     uint32_t scene_off, objs, mario_off;    // scene controller -> scene, the Mario holder's object number, -> MarioActor
     uint32_t mode, health, max_health;      // MarioActor's
 } Layout;
 static const Layout k_layout[2] = {
-    {MAIN_BASE + 0xaa455178ull, MAIN_BASE + 0x7fcd88, MAIN_BASE + 0x7fcdc0, MAIN_BASE + 0x7fcf88, MAIN_BASE + 0x7fcd50,
-     MAIN_BASE + 0x806ba0, 0xc8, 0x14, 0x18, 0x57c, 0x528, 0x588},
-    {MAIN_BASE + 0x98a80178ull, MAIN_BASE + 0x903248, MAIN_BASE + 0x903280, MAIN_BASE + 0x903530, MAIN_BASE + 0x9034f8,
-     MAIN_BASE + 0x905038, 0x148, 0x15, 0x20, 0x8d8, 0x890, 0x2fc},
+    {0xc8, 0x14, 0x18, 0x57c, 0x528, 0x588},
+    {0x148, 0x15, 0x20, 0x8d8, 0x890, 0x2fc},
 };
 static const Layout *L(void) { return &k_layout[ach_game_now()]; }
 
@@ -56,15 +52,14 @@ static struct {
 } S;
 
 static bool find_save(void) {
-    const Layout *l = L();
     memset(&S, 0, sizeof S);
-    uint64_t seq = at(at(at(l->system) + 0x18) + 0x10);
+    uint64_t seq = at(at(at(game_build()->system) + 0x18) + 0x10);
     uint64_t file = at(seq + 0x18), hold = at(file);
     if (!guest(hold)) return false;
     uint64_t fl = at(hold), vl = at(hold + 8), pl = at(hold + 0x10), ga = at(hold + 0x18);
-    if (guest(fl) && q(fl) != l->flg1) fl = at(fl + 8);  // (Galaxy: through its checker)
-    if (!guest(fl) || q(fl) != l->flg1 || !guest(vl) || q(vl) != l->vle1 || !guest(pl) || q(pl) != l->play ||
-        !guest(ga) || q(ga) != l->gala)
+    if (guest(fl) && q(fl) != game_build()->flg1) fl = at(fl + 8);  // (Galaxy: through its checker)
+    if (!guest(fl) || q(fl) != game_build()->flg1 || !guest(vl) || q(vl) != game_build()->vle1 || !guest(pl) || q(pl) != game_build()->play ||
+        !guest(ga) || q(ga) != game_build()->gala)
         return false;
     uint64_t bits = at(fl + 8);  // (a BitArray: its bytes, how many)
     if (!guest(bits) || !guest(q(bits) & ~7ull)) return false;
@@ -75,7 +70,7 @@ static bool find_save(void) {
     uint64_t sys = at(seq + 0x10);
     for (int i = 0; i < 16 && guest(sys); i++) {
         uint64_t c = at(sys + (uint64_t)i * 8);
-        if (guest(c) && q(c) == l->sysc) { S.sysc = c; break; }
+        if (guest(c) && q(c) == game_build()->sysc) { S.sysc = c; break; }
     }
     return S.flags && S.values && S.nflags < 4096 && S.nvalues < 1024;
 }
@@ -166,7 +161,7 @@ void galaxy_dump(void) {
 // ------------------------------------------------------------------ Mario
 uint64_t gx_mario(void) {
     const Layout *l = L();
-    uint64_t ctl = at(at(l->system) + 0x48), scene = at(ctl + l->scene_off), objs = at(scene + 0x20);
+    uint64_t ctl = at(at(game_build()->system) + 0x48), scene = at(ctl + l->scene_off), objs = at(scene + 0x20);
     uint64_t holder = at(objs + (uint64_t)l->objs * 8);
     return at(holder + l->mario_off);
 }
@@ -193,12 +188,12 @@ static bool playable(const char *stage) {
 static uint64_t run_record(void);
 uint64_t gx_run_record(void) { return run_record(); }  // (ach_wii.c: Galaxy 2's PlayResultInStageHolder)
 static uint64_t run_record(void) {  // (Galaxy: GameDataTemporaryInGalaxy; Galaxy 2: its counterpart, further down)
-    const uint64_t d = at(at(L()->system) + 0x18);
+    const uint64_t d = at(at(game_build()->system) + 0x18);
     return ach_game_now() ? at(at(at(at(d) + 0x20) + 0x30) + 0x20) : at(d);
 }
 static uint64_t playing_result(void) {  // (Galaxy: the scene's ScenePlayingResult, object 0x24: its coins and purple coins)
     const Layout *l = L();
-    const uint64_t objs = at(at(at(at(l->system) + 0x48) + l->scene_off) + 0x20);
+    const uint64_t objs = at(at(at(at(game_build()->system) + 0x48) + l->scene_off) + 0x20);
     return ach_game_now() || !objs ? 0 : at(objs + 0x24 * 8);
 }
 int gx_run_coins(void) { const uint64_t r = playing_result(); return r ? (int)w(r + 0x14) : 0; }
@@ -225,7 +220,7 @@ void galaxy_track(void) {
             for (uint32_t o = 0x40; o < 0x90; o += 4) k += snprintf(line + k, sizeof line - (size_t)k, " %x:%d", o, (int)w(t + o));
             LOG("[ach-runrec] %s %u%s\n", stage, f, line);
             if (ach_game_now() && getenv("LARECOMP_ACH_OBJ")) {  // (test) LARECOMP_ACH_OBJ=<n>: Galaxy 2's scene object n's words
-                const uint64_t scene = at(at(at(L()->system) + 0x48) + 0x148), objs = at(scene + 0x20);
+                const uint64_t scene = at(at(at(game_build()->system) + 0x48) + 0x148), objs = at(scene + 0x20);
                 const uint64_t o = objs ? at(objs + (uint64_t)atoi(getenv("LARECOMP_ACH_OBJ")) * 8) : 0;
                 char ln[700];
                 int k2 = 0;
@@ -233,17 +228,17 @@ void galaxy_track(void) {
                 LOG("[ach-obj] %#llx vtable %#llx:%s\n", (unsigned long long)o, (unsigned long long)(o ? q(o) - MAIN_BASE : 0), ln);
             }
             if (ach_game_now() && getenv("LARECOMP_ACH_SPC")) {  // (Galaxy 2: the director's +0x18: StarPointerOnOffController's words)
-                const uint64_t spc = at(at(at(L()->system) + 0x18) + 0x18);
+                const uint64_t spc = at(at(at(game_build()->system) + 0x18) + 0x18);
                 char ln[700];
                 int k2 = 0;
                 for (uint32_t o = 0x40; spc && o < 0xd0; o += 4) k2 += snprintf(ln + k2, sizeof ln - (size_t)k2, " %x:%x", o, w(spc + o));
                 LOG("[ach-spc] %#llx vtable %#llx:%s\n", (unsigned long long)spc, (unsigned long long)(spc ? q(spc) - MAIN_BASE : 0), ln);
             }
-            if (ach_game_now()) {  // (Galaxy 2: the game scene's nerve, and the stage-clear demo's two, main+0xa16a80 / +0xa16a88)
-                const uint64_t scene = at(at(at(L()->system) + 0x48) + 0x148), spine = at(scene + 8);
+            if (ach_game_now()) {  // (Galaxy 2: the game scene's nerve, and the stage-clear demo's two)
+                const uint64_t scene = at(at(at(game_build()->system) + 0x48) + 0x148), spine = at(scene + 8);
                 LOG("[ach-runrec] scene %#llx spine %#llx nerve %#llx next %#llx; demo nerves %#llx %#llx\n", (unsigned long long)scene,
                     (unsigned long long)spine, (unsigned long long)q(spine + 8), (unsigned long long)q(spine + 0x10),
-                    (unsigned long long)q(MAIN_BASE + 0xa16a80), (unsigned long long)q(MAIN_BASE + 0xa16a88));
+                    (unsigned long long)q(game_build()->nerve[0]), (unsigned long long)q(game_build()->nerve[1]));
             }
         }
     }
@@ -268,7 +263,7 @@ void galaxy_track(void) {
     {   // (test: LARECOMP_ACH_PROBE, ach_probe.c)
         void ach_probe(uint32_t frame, const uint64_t *roots, int nroots);
         const Layout *l = L();
-        const uint64_t sys = at(l->system), ctl = at(sys + 0x48), scene = at(ctl + l->scene_off);
+        const uint64_t sys = at(game_build()->system), ctl = at(sys + 0x48), scene = at(ctl + l->scene_off);
         const uint64_t roots[] = {sys, ctl, scene, at(scene + 0x20), run_record(), gx_mario()};
         ach_probe(R.frames, roots, 6);
     }
@@ -294,7 +289,7 @@ void galaxy_track(void) {
     }
     if (getenv("LARECOMP_ACH_CATS") && R.frames == 1200) {  // (test) the scene's movement lists: each category's actors' names
         const Layout *l = L();
-        const uint64_t scene = at(at(at(l->system) + 0x48) + l->scene_off), moves = at(at(scene + 0x10) + (getenv("LARECOMP_ACH_CALC") ? 0x18 : 0x10)), cats = at(moves);
+        const uint64_t scene = at(at(at(game_build()->system) + 0x48) + l->scene_off), moves = at(at(scene + 0x10) + (getenv("LARECOMP_ACH_CALC") ? 0x18 : 0x10)), cats = at(moves);
         char line[4000];
         int k = 0;
         for (int i = 0; i < 24 && cats; i++) k += snprintf(line + k, sizeof line - (size_t)k, " %08x", w(cats + (uint64_t)i * 4));
