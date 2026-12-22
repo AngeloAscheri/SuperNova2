@@ -286,6 +286,13 @@ static bool copy_dir(Dir *d, const char *dst, uint64_t *done, uint64_t total, vo
 
 #include "hle/game.h"
 
+// What's different in each newer version
+#define DIFF(game, version, list) {game, version, list, (int)(sizeof list / sizeof *list)}
+static const struct { int game; const char *version; const RomfsFile *files; int n; } k_newer[] = {
+    DIFF(0, "1.3.1", k_romfs_smg1_1_3_1), DIFF(1, "1.3.1", k_romfs_smg2_1_3_1), DIFF(1, "1.4.0", k_romfs_smg2_1_4_0),
+};
+#undef DIFF
+
 // The files of the version being played (runtime/hle/game.c game_build): v1.2.0's, with a newer version's differences in
 static const RomfsFile *game_files(int *n) {
     static RomfsFile *list;
@@ -293,11 +300,12 @@ static const RomfsFile *game_files(int *n) {
     static const GameBuild *of;
     const GameBuild *b = game_build();
     if (of != b) {
-        const bool second = b->game == 1, newer = strcmp(b->version, "1.2.0") != 0;
-        const RomfsFile *base = second ? k_romfs_smg2 : k_romfs_smg1, *diff = second ? k_romfs_smg2_newer : k_romfs_smg1_newer;
+        const bool second = b->game == 1;
+        const RomfsFile *base = second ? k_romfs_smg2 : k_romfs_smg1, *diff = NULL;
         const int nbase = second ? (int)(sizeof k_romfs_smg2 / sizeof *k_romfs_smg2) : (int)(sizeof k_romfs_smg1 / sizeof *k_romfs_smg1);
-        const int ndiff = !newer ? 0 : second ? (int)(sizeof k_romfs_smg2_newer / sizeof *k_romfs_smg2_newer)
-                                              : (int)(sizeof k_romfs_smg1_newer / sizeof *k_romfs_smg1_newer);
+        int ndiff = 0;
+        for (size_t i = 0; i < sizeof k_newer / sizeof *k_newer; i++)
+            if (k_newer[i].game == b->game && !strcmp(k_newer[i].version, b->version)) diff = k_newer[i].files, ndiff = k_newer[i].n;
         free(list);
         list = malloc((size_t)(nbase + ndiff) * sizeof *list);
         count = 0;

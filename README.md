@@ -9,7 +9,7 @@ game's code is statically recompiled on your computer from your own copy; its gr
 Vulkan driver. Its twin, [SuperNova1](https://github.com/gminustwo/SuperNova1), does the same for *Super Mario Galaxy*.
 
 > [!NOTE]
-> **No game files are included.** You need your own copy of the game, version **1.2.0** or **1.4.0**, dumped from your own console,
+> **No game files are included.** You need your own copy of the game, version **1.2.0**, **1.3.1** or **1.4.0**, dumped from your own console,
 > with its files extracted. Nothing from the game is in this repository or in the release downloads.
 
 > [!IMPORTANT]
@@ -60,7 +60,7 @@ Vulkan driver. Its twin, [SuperNova1](https://github.com/gminustwo/SuperNova1), 
 - Windows 10 or 11 (64-bit), or a 64-bit Linux; a processor with SSE4.2, better with AVX2
 - A graphics card with a Vulkan 1.1 driver or newer
 - 8 GB of memory; about 3 GB of disk space
-- Your copy of *Super Mario Galaxy 2* for Nintendo Switch, with its update **1.2.0** or **1.4.0** (the newest), as extracted files:
+- Your copy of *Super Mario Galaxy 2* for Nintendo Switch, with its update **1.2.0**, **1.3.1** or **1.4.0** (the newest), as extracted files:
   an `exefs` folder and a `romfs` folder
 
 ## Getting started

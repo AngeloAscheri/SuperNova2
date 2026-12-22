@@ -1,6 +1,6 @@
 // Super Mario Galaxy's and Super Mario Galaxy 2's game data: their romfs files and sizes (names and sizes only; made by
 // tools/romfs_list.py). runtime/romfs_build.c romfs_check_files checks a romfs folder against it. v1.2.0's, then what's
-// different in the newer version: files of another size, new ones, and ones it no longer has (ROMFS_GONE).
+// different in each newer version: files of another size, new ones, and ones it no longer has (ROMFS_GONE).
 #pragma once
 
 typedef struct { const char *path; unsigned long long size; } RomfsFile;
@@ -3985,7 +3985,7 @@ static const RomfsFile k_romfs_smg1[] = {
     {"hagi.config", 7241ull},
 };
 // Super Mario Galaxy v1.3.1
-static const RomfsFile k_romfs_smg1_newer[] = {
+static const RomfsFile k_romfs_smg1_1_3_1[] = {
     {"Debug", 174ull},
     {"StageData/CocoonEXZoneAssist.arc", ROMFS_GONE},
     {"StationedData/GDDR3.zst", 4447692ull},
@@ -10762,8 +10762,21 @@ static const RomfsFile k_romfs_smg2[] = {
     {"data/texture_replace/MarioGalaxy_fr-CA.hix", 25ull},
     {"hagi.config", 7240ull},
 };
+// Super Mario Galaxy 2 v1.3.1
+static const RomfsFile k_romfs_smg2_1_3_1[] = {
+    {"Debug", 174ull},
+    {"LayoutData/MapGalaxyState.arc", 13088ull},
+    {"LayoutData/ModeSelect.arc", 2560ull},
+    {"LocalizeData/AsTradChinese/LayoutData/StaffRollPost.arc", 4896ull},
+    {"LocalizeData/CnSimpChinese/LayoutData/StaffRollPost.arc", 4896ull},
+    {"LocalizeData/KrKorean/LayoutData/StaffRollPost.arc", 4896ull},
+    {"StationedData/GDDR3.zst", 1069700ull},
+    {"data/ondemand_texture_replace/MarioGalaxy/6251409857535203152.png", 361612ull},
+    {"data/ondemand_texture_replace/MarioGalaxy/7747972393805276767.png", 442720ull},
+    {"data/texture_replace/MarioGalaxy.har", 77613082ull},
+};
 // Super Mario Galaxy 2 v1.4.0
-static const RomfsFile k_romfs_smg2_newer[] = {
+static const RomfsFile k_romfs_smg2_1_4_0[] = {
     {"Debug", 147ull},
     {"LayoutData/MapGalaxyState.arc", 13088ull},
     {"LayoutData/ModeSelect.arc", 2560ull},

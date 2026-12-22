@@ -6,7 +6,7 @@
   "inputs": [
     {
       "id": "base",
-      "label": "Super Mario Galaxy 2 v1.2.0 or v1.4.0: a folder with its extracted exefs + romfs",
+      "label": "Super Mario Galaxy 2 v1.2.0, v1.3.1 or v1.4.0: a folder with its extracted exefs + romfs",
       "role": "game",
       "formats": [
         {

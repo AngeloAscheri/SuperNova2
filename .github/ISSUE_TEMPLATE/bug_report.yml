@@ -81,7 +81,7 @@ body:
     attributes:
       label: Before you send it
       options:
-        - label: "I'm playing my own copy of Super Mario Galaxy 2 for Nintendo Switch, version 1.2.0 or 1.4.0"
+        - label: "I'm playing my own copy of Super Mario Galaxy 2 for Nintendo Switch, version 1.2.0, 1.3.1 or 1.4.0"
           required: true
         - label: The log I attached is from the play session where the problem happened, not from a later start of SuperNova2 (I checked its date and time)
           required: true

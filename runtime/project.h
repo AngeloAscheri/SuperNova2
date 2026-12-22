@@ -8,4 +8,4 @@
 #define PROJECT_GAME_ID "smg2"              // the game: smg1 (Super Mario Galaxy) or smg2 (Super Mario Galaxy 2)
 #define PROJECT_GAME 1                      // the same as an index into the games' tables: 0 smg1, 1 smg2
 #define PROJECT_GAME_NAME "Super Mario Galaxy 2"
-#define PROJECT_GAME_VERSIONS "1.2.0 or 1.4.0"  // the versions of it this port plays (runtime/hle/game.c k_builds)
+#define PROJECT_GAME_VERSIONS "1.2.0, 1.3.1 or 1.4.0"  // the versions of it this port plays (runtime/hle/game.c k_builds)
