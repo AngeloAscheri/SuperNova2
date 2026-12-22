@@ -45,6 +45,11 @@ Ubuntu / Debian packages (other distributions: the same libraries under their na
     sudo apt install clang lld make pkg-config python3-venv libsdl3-dev libavformat-dev libavcodec-dev libavutil-dev \
         libvulkan-dev libshaderc-dev vulkan-tools
 
+Fedora (on Bazzite and other image-based ones, inside a distrobox or toolbox container):
+
+    sudo dnf install clang lld make pkgconf-pkg-config python3 SDL3-devel libavformat-free-devel libavcodec-free-devel \
+        libavutil-free-devel vulkan-loader-devel vulkan-headers libshaderc-devel vulkan-tools
+
 Then from the repo root, with the game's extracted `exefs` and `romfs` in `extracted/smg2`:
 
     python3 -m venv tools/venv && tools/venv/bin/pip install lz4 capstone unicorn

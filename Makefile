@@ -132,13 +132,14 @@ GAMELIB_LDFLAGS := -shared -fuse-ld=lld $(EXE)
 GAMELIB_SHARED := -shared
 else ifeq ($(PLATFORM),linux)
 EXE      := $(B)/$(PROG)
-DEPINC   := $(if $(DEPS),-I$(DEPS)/include)
+# (Fedora keeps FFmpeg's headers in a folder of their own, and names its shaderc -lshaderc_shared)
+DEPINC   := $(if $(DEPS),-I$(DEPS)/include,$(shell pkg-config --cflags libavformat libavcodec libavutil 2>/dev/null))
 ifeq ($(ARCH),x86_64)
 GENARCH  ?= -march=x86-64-v3  # as on Windows: AVX2 + FMA for the lifted FP/SIMD code (checked at startup)
 endif
 GENFLAGS += $(GENARCH) -fPIC
 OSFLAGS  := -Wno-format  # (%llx for uint64_t, which is unsigned long here: the same size)
-SHADERC  ?= -lshaderc  # (Debian / Ubuntu's libshaderc.so; a shaderc built from source: -lshaderc_shared)
+SHADERC  ?= $(if $(wildcard /usr/lib64/libshaderc_shared.so),-lshaderc_shared,-lshaderc)  # (Debian / Ubuntu's libshaderc.so; a shaderc built from source: -lshaderc_shared)
 # -rdynamic: crash backtraces name host functions (runtime/platform/linux.c)
 LDFLAGS  := -fuse-ld=lld -rdynamic $(if $(DEPS),-L$(DEPS)/lib) -lSDL3 -lavformat -lavcodec -lavutil \
             -lvulkan $(SHADERC) -lpthread -ldl -lm
