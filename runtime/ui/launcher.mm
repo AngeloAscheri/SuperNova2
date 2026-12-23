@@ -371,6 +371,10 @@ static bool frame(int *play) {  // false: quit
         }
         return true;
     }
+    static bool choosing;
+    const bool was_choosing = choosing;
+    if ((choosing = folders_draw())) return true;
+    if (was_choosing) focus(screen == HELP ? "help/choose" : "");
     if (screen == SETTINGS) {
         float pw = 1240, ph = 900;
         if (!settings_draw({(W - pw) / 2, (H - ph) / 2 - 20, pw, ph}, false)) screen = MAIN, focus("settings");

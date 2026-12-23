@@ -262,10 +262,12 @@ static void look_for_files(void) {
 static struct { void (*done)(void *, const char *); void *what_for; } choosing;
 static void SDLCALL on_choice(void *, const char *const *list, int) {
     if (list && list[0]) choosing.done(choosing.what_for, list[0]);
+    else if (!list) LOG("[ui] no dialog of the system's: %s\n", SDL_GetError()), folders_open(choosing.done, choosing.what_for);
 }
 void choose_folder(void (*done)(void *, const char *), void *what_for) {
     choosing = {done, what_for};
-    if (SDL_getenv("LARECOMP_HIDDEN")) LOG("[ui] a folder would be chosen here\n");
+    if (folders_ours()) folders_open(done, what_for);
+    else if (SDL_getenv("LARECOMP_HIDDEN")) LOG("[ui] a folder would be chosen here\n");
     else SDL_ShowOpenFolderDialog(on_choice, NULL, ui_window(), NULL, false);
 }
 void open_link(const char *url) {

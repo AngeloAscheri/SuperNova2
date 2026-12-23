@@ -4,21 +4,22 @@ The x86-64 AppImage is built in an Ubuntu 22.04 container (from Windows, in WSL2
 testing Windows has: reports are welcome.
 
 ## Steam Deck
-Set it up once in Desktop Mode, then play from Game Mode:
+Add it to Steam once in Desktop Mode; the setup and the game work from Game Mode:
 
 1. In Desktop Mode, copy `SuperNova2-<version>-linux-x86_64.AppImage` into a folder of its own in your home folder (e.g.
    `~/Games/SuperNova2/`) and make it executable: in Dolphin, right-click it -> Properties -> Permissions -> "Is
    executable" (or `chmod +x` in Konsole).
 2. Copy your own Super Mario Galaxy 2 files (the folder with `exefs` and `romfs` in it) onto the Deck or its SD card.
-3. Start the AppImage and choose **Set up**. It copies the game files into `extracted/` next to the AppImage and
-   builds the game's code for the Deck, which takes several minutes. The files you copied can be deleted afterwards.
-4. Add it to Steam: Steam (desktop) -> Games -> Add a Non-Steam Game to My Library -> Browse, set the file type to "All
+3. Add it to Steam: Steam (desktop) -> Games -> Add a Non-Steam Game to My Library -> Browse, set the file type to "All
    Files", pick the AppImage. It then shows up in Game Mode.
+4. Start it, in either mode, and choose **Set up**. It copies the game files into `extracted/` next to the AppImage and
+   builds the game's code for the Deck, which takes several minutes. The files you copied can be deleted afterwards.
 5. In Game Mode the Deck's controls arrive as Steam's Xbox controller. Back + Start (the two small buttons above the sticks)
    opens SuperNova2's menu. The Deck's own gyro moves the Star Pointer and steers, as a Joy-Con's does.
 
 Everything SuperNova2 writes stays in the AppImage's folder: to keep the game files on the SD card, put the AppImage in a
-folder there before the setup. The folder picker is a desktop dialog, which is why the setup is done in Desktop Mode.
+folder there before the setup. In Game Mode SuperNova2 shows its own folder picker, which the
+controller works; home, the SD card and other drives are listed first.
 
 ## Running the AppImage
     chmod +x SuperNova2-<version>-linux-x86_64.AppImage

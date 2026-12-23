@@ -91,6 +91,10 @@ std::vector<Page> settings_pages(bool in_game);
 // program. Neither in a hidden test run
 void choose_folder(void (*done)(void *what_for, const char *path), void *what_for);
 void open_link(const char *url);
+// The same in our own window, where the system has none to show, as in Steam's Game Mode (folders.mm)
+bool folders_ours(void);
+void folders_open(void (*done)(void *what_for, const char *path), void *what_for);
+bool folders_draw(void);  // the start screen, each frame: whether it's up
 // The tabs and the page under them, in a panel: both places' settings. False: back was pressed
 bool settings_draw(ui::Box b, bool in_game);
 std::vector<ui::Hint> settings_hints(void);  // the line under it
