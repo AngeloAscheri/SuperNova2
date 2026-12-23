@@ -481,6 +481,38 @@ GUEST_VK("vkCmdPipelineBarrier", g_vkCmdPipelineBarrier) {
     } while (done < n);
 }
 
+// The game makes most sets as a copy of the one before, thousands a frame in places. A driver may keep them in the GPU's own
+// memory (RADV does), which the CPU reads very slowly: copying was up to 90% of the graphics thread's time. So a copy is
+// written anew from what's remembered of its source (tape.c). (test) LARECOMP_SET_COPIES=1: the driver's copies, as before
+static void copy_sets(uint32_t n, const VkCopyDescriptorSet *cp) {
+    enum { ROOM = 512 };
+    static __thread VkWriteDescriptorSet w[ROOM];
+    static __thread VkDescriptorImageInfo img[ROOM];
+    static __thread VkDescriptorBufferInfo buf[ROOM];
+    static int driver = -1;
+    if (driver < 0) driver = getenv("LARECOMP_SET_COPIES") != NULL;
+    uint32_t nw = 0, used = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        const uint32_t each = cp[i].descriptorCount;
+        if (used + each > ROOM) vkUpdateDescriptorSets(g_vk.dev, nw, w, 0, NULL), nw = used = 0;
+        int k = driver ? -1 : tape_copy_writes(&cp[i], w + nw, img + used, buf + used, ROOM - used);
+        if (k < 0) {  // (in the game's order: what came before it first)
+            if (nw) vkUpdateDescriptorSets(g_vk.dev, nw, w, 0, NULL), nw = used = 0;
+            vkUpdateDescriptorSets(g_vk.dev, 0, NULL, 1, &cp[i]);
+        } else {
+            for (int q = 0; q < k; q++)
+                if (w[nw + q].descriptorType <= VK_DESCRIPTOR_TYPE_STORAGE_IMAGE)
+                    for (uint32_t j = 0; j < w[nw + q].descriptorCount; j++) {
+                        VkDescriptorImageInfo *ii = (VkDescriptorImageInfo *)&w[nw + q].pImageInfo[j];
+                        ii->imageLayout = GENERAL, ii->imageView = vk_scale_view(ii->imageView);
+                    }
+            nw += (uint32_t)k, used += each;
+        }
+        tape_set_copied(&cp[i]);
+    }
+    if (nw) vkUpdateDescriptorSets(g_vk.dev, nw, w, 0, NULL);
+}
+
 // Descriptors naming images: in GENERAL
 GUEST_VK("vkUpdateDescriptorSets", g_vkUpdateDescriptorSets) {
     uint32_t n = A(uint32_t, 1), ni = 0;
@@ -494,10 +526,7 @@ GUEST_VK("vkUpdateDescriptorSets", g_vkUpdateDescriptorSets) {
     static __thread uint32_t wcap, icap;
 #define HAS_IMAGES(t) ((t) == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER || (t) == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE || \
                        (t) == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE || (t) == VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT)
-    {   // (always: the frames in between may be turned on at any time, and a set is a copy of one before it)
-        for (uint32_t i = 0; i < n; i++) tape_set_write(&w[i]);
-        for (uint32_t i = 0; i < A(uint32_t, 3); i++) tape_set_copied(&A(const VkCopyDescriptorSet *, 4)[i]);
-    }
+    for (uint32_t i = 0; i < n; i++) tape_set_write(&w[i]);  // (always: a set is a copy of one before it)
     for (uint32_t i = 0; i < n; i++) {
         if (HAS_IMAGES(w[i].descriptorType)) ni += w[i].descriptorCount;
     }
@@ -516,7 +545,8 @@ GUEST_VK("vkUpdateDescriptorSets", g_vkUpdateDescriptorSets) {
         wb[i].pImageInfo = ib + ni;
         ni += w[i].descriptorCount;
     }
-    vkUpdateDescriptorSets(g_vk.dev, n, wb, A(uint32_t, 3), A(const VkCopyDescriptorSet *, 4));
+    if (n) vkUpdateDescriptorSets(g_vk.dev, n, wb, 0, NULL);
+    copy_sets(A(uint32_t, 3), A(const VkCopyDescriptorSet *, 4));
 }
 
 // ================================================================== images into GENERAL before their first use

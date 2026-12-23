@@ -346,8 +346,15 @@ GUEST_VK("vkDestroyImageView", g_vkDestroyImageView) {
     if (g) vk_scale_view_gone(g), between_view_gone(g), free(g);
     between_late(VK_NULL_HANDLE, v, VK_NULL_HANDLE);
 }
-PASS(vkCreateSampler, 2)
-PASS(vkDestroySampler, 2)
+GUEST_VK("vkCreateSampler", g_vkCreateSampler) {
+    VkResult r = vkCreateSampler(g_vk.dev, A(const VkSamplerCreateInfo *, 1), NULL, A(VkSampler *, 3));
+    if (r == VK_SUCCESS) tape_sampler(*A(VkSampler *, 3), true);
+    c->x[0] = (uint32_t)r;
+}
+GUEST_VK("vkDestroySampler", g_vkDestroySampler) {
+    tape_sampler(A(VkSampler, 1), false);
+    vkDestroySampler(g_vk.dev, A(VkSampler, 1), NULL);
+}
 
 // ================================================================== shaders, pipelines, descriptors
 static _Atomic uint32_t n_modules, n_pipelines;

@@ -174,6 +174,67 @@ void tape_set_copied(const VkCopyDescriptorSet *c) {
     }
 }
 
+// Samplers destroyed: a set the game has moved on from may still name one
+static VkSampler *dead;
+static uint32_t dead_cap;
+static _Atomic uint32_t ndead;
+static pthread_mutex_t dead_lock = PTHREAD_MUTEX_INITIALIZER;
+void tape_sampler(VkSampler s, bool made) {
+    if (!s) return;
+    pthread_mutex_lock(&dead_lock);
+    uint32_t n = ndead, i = 0;
+    while (i < n && dead[i] != s) i++;
+    if (made && i < n) dead[i] = dead[n - 1], ndead = n - 1;  // (its handle is another's now)
+    else if (!made && i == n) {
+        if (n == dead_cap) dead = realloc(dead, (dead_cap = dead_cap ? dead_cap * 2 : 64) * sizeof *dead);
+        if (!dead) FATAL("out of memory\n");
+        dead[n] = s, ndead = n + 1;
+    }
+    pthread_mutex_unlock(&dead_lock);
+}
+static bool sampler_lives(VkSampler s) {
+    if (!s) return false;
+    if (!ndead) return true;
+    pthread_mutex_lock(&dead_lock);
+    uint32_t i = 0;
+    while (i < ndead && dead[i] != s) i++;
+    bool lives = i == ndead;
+    pthread_mutex_unlock(&dead_lock);
+    return lives;
+}
+
+// Whatever of the source isn't known here, or is gone since, is left to the driver, which copies without looking
+int tape_copy_writes(const VkCopyDescriptorSet *c, VkWriteDescriptorSet *w, VkDescriptorImageInfo *img, VkDescriptorBufferInfo *buf, uint32_t room) {
+    const GuestSet *from = vk_guest_get((uint64_t)c->srcSet), *to = vk_guest_get((uint64_t)c->dstSet);
+    const GuestSetLayout *lf = from && from->layout ? vk_guest_get((uint64_t)from->layout) : NULL;
+    const GuestSetLayout *lt = to && to->layout ? vk_guest_get((uint64_t)to->layout) : NULL;
+    if (!lf || !lt || c->descriptorCount > room) return -1;
+    uint32_t fb = c->srcBinding, fa = c->srcArrayElement, tb = c->dstBinding, ta = c->dstArrayElement;
+    int n = 0;
+    for (uint32_t i = 0; i < c->descriptorCount; i++, fa++, ta++) {
+        if (!slot_at(lf, &fb, &fa) || !slot_at(lt, &tb, &ta) || fa >= from->b[fb].count) return -1;
+        const SetBinding *f = &from->b[fb];
+        switch (f->type) {
+        case VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER: case VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE: case VK_DESCRIPTOR_TYPE_STORAGE_IMAGE:
+            if (f->type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER && !sampler_lives(f->img[fa].sampler)) return -1;
+            if (!f->img[fa].imageView || !vk_guest_get((uint64_t)f->img[fa].imageView)) return -1;
+            img[i] = f->img[fa];
+            break;
+        case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER: case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER:
+        case VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC: case VK_DESCRIPTOR_TYPE_STORAGE_BUFFER_DYNAMIC:
+            if (!f->buf[fa].buffer || !vk_guest_get((uint64_t)f->buf[fa].buffer)) return -1;
+            buf[i] = f->buf[fa];
+            break;
+        default: return -1;
+        }
+        VkWriteDescriptorSet *last = n ? &w[n - 1] : NULL;
+        if (last && last->dstBinding == tb && last->dstArrayElement + last->descriptorCount == ta && last->descriptorType == f->type) last->descriptorCount++;
+        else w[n++] = (VkWriteDescriptorSet){.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = c->dstSet, .dstBinding = tb, .dstArrayElement = ta,
+                                             .descriptorCount = 1, .descriptorType = f->type, .pImageInfo = &img[i], .pBufferInfo = &buf[i]};
+    }
+    return n;
+}
+
 // ---- (test) LARECOMP_TAPE_DUMP=<frame>:<count>: those frames to build/tape_<n>.bin for private/tape.py
 static int64_t dump_at = -2, dump_n;
 static bool dumping(void) {
